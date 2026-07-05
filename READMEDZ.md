@@ -289,8 +289,12 @@ module "vpc_dev" {
 5) В корневом ***main.tf*** добавляем VPC сеть и подсети для MySQL, подключаем модули ***mysql_cluster*** и ***mysql_db_user*** для создания кластера ***example***, базы ***test*** и пользователя ***app***.  
 6) Сначала кластер разворачиваем в ***single-host*** режиме, затем параметр ***ha*** меняем на ***true***, чтобы перевести кластер в режим с двумя хостами.  
 7) Проверяем конфигурацию командами ***terraform fmt -recursive***, ***terraform init***, ***terraform validate*** и ***terraform plan***. План показал создание кластера, базы, пользователя и вспомогательной сетевой инфраструктуры.  
-8) Раворачиваем ресурсы командой ***terraform apply*** и затем удаляем при помощи ***terraform destroy***, чтобы не оставлять платный кластер в облаке.  
-
+8) Разворачиваем ресурсы командой ***terraform apply*** сначала при ***mysql_ha=false*** в ***terraform.tfvars***. Проверяем создание кластера MySQL в ЛК. Кластер создан с одной ВМ. 
+Ok.
+9)Разворачиваем ресурсы команды ***terraform plan***, ***terraform apply*** при ***mysql_ha=true*** в ***terraform.tfvars***. Проверяем создание кластера MySQL в ЛК. Кластер создан с двумя ВМ.  Ok.
+10) Удаляем ресурсы yesпри помощи ***terraform destroy***.  
+11) 
+ 
 
 
 Файлы модуля mysql_cluster.    
@@ -313,7 +317,9 @@ module "vpc_dev" {
 ![Задание 5. Скриншот 3](screenshots/scr5_3.png)  
 ![Задание 5. Скриншот 4](screenshots/scr5_4.png)  
 ![Задание 5. Скриншот 5](screenshots/scr5_5.png)  
-
+![Задание 5. Скриншот 6](screenshots/scr5_6.png)  
+![Задание 5. Скриншот 7](screenshots/scr5_7.png)  
+![Задание 5. Скриншот 8](screenshots/scr5_8.png)  
 
 ------
 
@@ -327,12 +333,17 @@ module "vpc_dev" {
 <span style="color:black">
 
 
-1)
-2)
-3)
+1) Создадим переменную с именем бакета в корневом ***variables.tf*** и ***terraform.tfvars***.  
+2) В ***main.tf*** вызовем модуль  и укажем истоником ***github***.  
+3) Добавим описание провайдера aws в файл  ***provides.tf***.  
+4) Создадим статитческий ключ доступа к AWS. (идентификатор и секретный ключ). Запишем значения  в ***terraform.tfvars***.  
+5) Запускам ***plan***, ***apply***. Проверяем наличие бакета в YC ***Object Storage***. Ok.  
 
-Файлы.    
-<a href="providers.tf" target="_blank"> providers.tf </a>  
+
+Файлы модуля s3_bucket.    
+<a href=".//main.tf" target="_blank"> main.tf </a>  
+<a href="./modules/s3_bucket/variables.tf" target="_blank"> variables.tf </a>  
+<a href="./providers.tf" target="_blank"> providers.tf </a>   
 
 
 
@@ -340,9 +351,6 @@ module "vpc_dev" {
 
 ![Задание 6. Скриншот 1](screenshots/scr6_1.png)  
 ![Задание 6. Скриншот 2](screenshots/scr6_2.png)  
-![Задание 6. Скриншот 3](screenshots/scr6_3.png)  
-![Задание 6. Скриншот 4](screenshots/scr6_4.png)  
-![Задание 6. Скриншот 5](screenshots/scr6_5.png)  
 
 ------
 
@@ -381,12 +389,19 @@ terraform console: >nonsensitive(data.vault_generic_secret.vault_example.data.<�
 <span style="color:black">
 
 
-1)
-2)
-3)
+1) Создадим отдельный каталог ***./vault***.  
+2) В нём создаём файл ***docker-compose.yml*** для разворачиания VAULT в конйтенере.     
+2) Создаём файл ***vault.tf***. Опаисываем в нём описания параметров провайдера, чтения/вывода, записи секрета.  
+3) создём контейнер ***docker compose up -d***.  
+4) Заходим в браузере по адресу ***http://127.0.0.1:8200/ui*** с токеном ***education***.  
+5) Создадим секрет ***test:congrats!***.  
+6) Из каталога ***./vault*** запускаем ***terraform init***, ***terraform plan***, ***terraform apply***. 
+7) Cекрет извлечён из Vault и выведен в output. 
+ 
 
 Файлы.    
-<a href="providers.tf" target="_blank"> providers.tf </a>  
+<a href="./vault.docker-compose.yml" target="_blank"> ./vault/docker-compose.yml </a>  
+<a href="./vault.vault.tf" target="_blank"> ./vault/vault.tf </a>  
 
 
 
@@ -397,7 +412,7 @@ terraform console: >nonsensitive(data.vault_generic_secret.vault_example.data.<�
 ![Задание 7. Скриншот 3](screenshots/scr7_3.png)  
 ![Задание 7. Скриншот 4](screenshots/scr7_4.png)  
 ![Задание 7. Скриншот 5](screenshots/scr7_5.png)  
-
+![Задание 7. Скриншот 6](screenshots/scr7_6.png)  
 
 ------
 
@@ -418,13 +433,24 @@ terraform console: >nonsensitive(data.vault_generic_secret.vault_example.data.<�
 <span style="color:black">
 
 
-1)
-2)
-3)
+1) В корневом каталоге создаём подкаталоги ***./env/vpc*** и ***./env/vm***. В ***vpc*** создаём файлы ***main.tf***, ***variables.tf***, ***outputs.tf***, ***providers.tf***, ***terraform.tfvars***. В каталоге ***vm*** - ***main.tf***, ***variables.tf***, ***terraform.tfvars***.    
+2) Один state будет отвечать за сеть, второй — за вычислительные ресурсы, а связь между ними будет через ***outputs***.  
+3) В root‑модуле VPC вызываем наш модуль ***modules/vpc*** и публикуем нужные ***outputs***: ***subnet_id*** и ***security_group_id***, чтобы второй root‑модуль мог их использовать.  
+4) Во втором root‑модуле подключаем state первого через ***terraform_remote_state***. Если state локальный, можно использовать ***backend local*** и указать путь к ***terraform.tfstate*** первого root‑модуля. VM больше не создаёт сеть сам и не знает как она устроена. Он просто берёт готовые output из state VPC.  
+5) Запускаем по очереди ***cd ./env/vpc*** ***terraform init*** ***terraform apply***
+6) Потом ***cd ./env/vm*** ***terraform init*** ***terraform apply***.  
+7) Ресурсы созданы.  
 
-Файлы.    
-<a href="providers.tf" target="_blank"> providers.tf </a>  
 
+
+Файлы ***./env/vpc***:    
+<a href="./env/vpc/main.tf" target="_blank"> ./env/vpc/main.tf </a>  
+<a href="./env/vpc/variables.tf" target="_blank"> ./env/vpc/variables.tf </a>  
+<a href="./env/vpc/outputs.tf" target="_blank"> ./env/vpc/outputs.tf </a>  
+
+Файлы ***./env/vm***:    
+<a href="./env/vm/main.tf" target="_blank"> ./env/vm/main.tf </a>  
+<a href="./env/vm/variables.tf" target="_blank"> ./env/vm/variables.tf </a>  
 
 
 Скриншоты.  

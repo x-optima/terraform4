@@ -56,3 +56,23 @@ variable "mysql_user_password" {
   type        = string
   sensitive   = true
 }
+
+#Имя бакета Object Storage должно быть уникальным в пределах всего сервиса
+variable "s3_bucket_name" {
+  description = "Имя бакета Object Storage"
+  type        = string
+}
+
+#Переменнная ключа доступа для AWS S3
+variable "s3_access_key" {
+  description = "Static access key for Yandex Object Storage"
+  type        = string
+  sensitive   = true
+}
+
+#Переменнная секретного ключа доступа для AWS S3
+variable "s3_secret_key" {
+  description = "Static secret key for Yandex Object Storage"
+  type        = string
+  sensitive   = true
+}
